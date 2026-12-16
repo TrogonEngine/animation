@@ -63,7 +63,19 @@ batch.Evaluate(pool, characters)
 - A layer with a `Reference` pose adds its difference from it. Without one it replaces. [`Pose`](blend.go) has the same operations for your own buffers.
 - [`TwoBone`](ik.go) reaches for a point and bends towards a pole direction. Set `Soft` to about `.05` so the limb eases into full reach.
 - [`LookAt`](look.go) spreads a limited turn over a joint chain.
-- [`FootPlacement`](foot.go) fits feet to ground heights and normals that you supply, such as ray cast hits. A foot with weight 0 ignores the ground and stays where the animation has it, even when another foot moves the pelvis. The solver keeps no history, so smooth steps in the ground yourself.
+- [`FootPlacement`](foot.go) fits feet to ground heights and normals that you supply, such as ray cast hits. A foot with weight 0 ignores the ground and stays where the animation has it, even when another foot moves the pelvis. The solver keeps no history.
+- [`Footing`](footing.go) is a `FootPlacement` that finds the ground itself and smooths its steps. Soles follow a slope exactly; on stairs the feet and pelvis move on while the simulated body jumps. It never moves that body.
+
+```go
+feet := anim.Footing{HalfLife: 3, FootPlacement: legs}
+ground := func(from mgl32.Vec3, reach float32) (point, normal mgl32.Vec3, ok bool) {
+    hit, ok := space.RayCast(from, mgl32.Vec3{0, -1, 0}, reach, terrainLayer) // not the character's own
+    return hit.Point, hit.Normal, ok
+}
+// Each tick, after physics and before Evaluate:
+feet.At, feet.Airborne = placement, !body.Grounded
+feet.Probe(ground)
+```
 
 ## Move a face
 
