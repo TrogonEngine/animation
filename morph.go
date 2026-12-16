@@ -73,7 +73,7 @@ func (r *Rig) morph(clip uint16, i int, tick uint64) float32 {
 	if int(clip) >= len(r.MorphTracks) || len(r.MorphTracks[clip]) == 0 {
 		return rest
 	}
-	return sample(r.MorphTracks[clip][i], float32(tick)/float32(One), rest, mix)
+	return sample(r.MorphTracks[clip][i], float64(tick)/float64(One), rest, mix)
 }
 
 // SampleMorphs writes the weights that go with [Rig.Pose], one for each of

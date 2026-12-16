@@ -53,6 +53,43 @@ func TestVisiblePoseAndSocket(t *testing.T) {
 	}
 }
 
+func TestPoseAtSubtickBeforeKey(t *testing.T) {
+	// At tick 300 the last 16.16 time before the key rounds up in float32.
+	r := anim.Rig{
+		Joints: []anim.Joint{{Parent: -1, Bind: anim.Identity()}},
+		Clips:  []anim.Clip{{Name: "step", Duration: 300}},
+		Tracks: [][]anim.Track{{{
+			Position: []anim.Key[mgl32.Vec3]{
+				{Tick: 299, Step: true},
+				{Tick: 300, Value: mgl32.Vec3{1, 0, 0}},
+			},
+			Scale: []anim.Key[mgl32.Vec3]{
+				{Tick: 299, Value: mgl32.Vec3{1, 1, 1}},
+				{Tick: 300, Value: mgl32.Vec3{2, 1, 1}},
+			},
+		}}},
+		Morphs: []anim.Morph{{Name: "blink"}},
+		MorphTracks: [][][]anim.Key[float32]{{{
+			{Tick: 299, Step: true}, {Tick: 300, Value: 1},
+		}}},
+	}
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	var c anim.Clock
+	c.Advance(r.Clips, 0, uint32(300*anim.One-1), nil)
+	weights := r.NewMorphs()
+	r.SampleMorphs(weights, c)
+	if m := r.Socket(c, 0); m[12] != 0 || m[0] != 2-1/float32(anim.One) || weights[0] != 0 {
+		t.Errorf("before key: position %v, scale %v, morph %v", m[12], m[0], weights[0])
+	}
+	c.Advance(r.Clips, 0, 1, nil)
+	r.SampleMorphs(weights, c)
+	if m := r.Socket(c, 0); m[12] != 1 || m[0] != 2 || weights[0] != 1 {
+		t.Errorf("at key: position %v, scale %v, morph %v", m[12], m[0], weights[0])
+	}
+}
+
 func BenchmarkSample64(b *testing.B) {
 	pool, items := batch(b)
 	var batch anim.Batch

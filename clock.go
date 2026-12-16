@@ -40,6 +40,9 @@ type Clock struct {
 	Started           bool
 }
 
+// Advance plays clips[target] by rate units of 16.16 time and advances
+// the fade by one call. Validate clips before playback. A nil emit
+// discards the markers crossed during this call.
 func (c *Clock) Advance(clips []Clip, target uint16, rate uint32, emit func(uint16)) {
 	changed := !c.Started || target != c.Current
 	if changed {
