@@ -1,34 +1,16 @@
 # Trogon Animation
 
-Play and blend skeletal animations. Import `github.com/trogonengine/animation` as `anim`. [Pose evaluation](pose.go) uses joint-local transforms.
+Play, blend and retarget skeletal animation, drive morph targets and solve IK. Time is counted in ticks, so a replay gives the same pose.
 
-## Retargeting
+[Guide](https://trogonengine.github.io/guide/#animation) · [All modules](https://trogonengine.github.io/#modules) · [Changelog](CHANGELOG.md)
 
-[`retarget`](retarget) plays the clips of one humanoid rig on another with different proportions, bind pose, joint axes or joint count. [Example](retarget/example_test.go).
+## Install
 
-```go
-source, err := retarget.SkeletonOf(walker, 0)
-target, err := retarget.SkeletonOf(hero, 0) // needs no clips
-mapping, report, err := retarget.Auto(source, target)
-err = report.Err() // names contested or missing bones
-r, err := retarget.New(source, target, mapping, retarget.Options{})
-
-rig, baked, err := r.Bake(walkerRig, nil) // offline: a target rig for Rig.Pose
-r.Pose(walkerPose, model, skin)           // or per pose, without allocating
+```sh
+go get github.com/trogonengine/animation@latest
 ```
 
-- `Auto` knows Mixamo, Unreal, Rigify, VRM and common glTF names. It skips a bone that two joints claim. Add or replace pairs by hand: a `Mapping` is a slice.
-- Rotations transfer relative to the bind pose in model space. Limbs line up with the source's bind pose, so T-poses and A-poses mix. Hips motion scales with leg length. Bone lengths stay the target's. Source scale and other translation are dropped.
-- Extra spine joints share the bend and extra limb joints share the twist. Other unpaired joints follow their parent.
-- `BakeOptions.Distance` and `Angle` bound what key reduction may change in any joint's model-space position and rotation, at every whole tick and source key. `Baked` reports what it did change.
-- `BakeOptions.Plant` and `PosePlanted` hold planted feet still with a two-bone solve and measure the slide that remains. Clips that walk in place need `Travel`, or `Step.Move` at runtime. Only the ankle is held, on level ground.
-- Paired joints need positive bind scale, even on all axes wherever a paired joint hangs below.
-
-`Channels` turns baked tracks into a model's animation channels.
-
-Go 1.27.1 · `GOWORK=off CGO_ENABLED=0 go test -short ./...`
-
-[Trogon SDK](https://github.com/TrogonEngine/trogon) · No project-wide license selected.
+Needs Go 1.27 or later. The package name is `anim`.
 
 ## Build a state machine
 
@@ -104,8 +86,38 @@ link.Write(&weights, hero.Morphs)
 - `Write` skips targets that the rig does not know. Set those from elsewhere,
   such as speech, with `weights.Set`.
 
-## Releases
+## Retargeting
 
-This module has its own [version](VERSION). A release tag must match that file. The [SDK](https://github.com/TrogonEngine/trogon) tests compatible updates before adopting them.
+[`retarget`](retarget) plays the clips of one humanoid rig on another with different proportions, bind pose, joint axes or joint count. [Example](retarget/example_test.go).
 
-[Changelog](CHANGELOG.md) · [Release policy](https://github.com/TrogonEngine/trogon/blob/main/docs/versions.md)
+```go
+source, err := retarget.SkeletonOf(walker, 0)
+target, err := retarget.SkeletonOf(hero, 0) // needs no clips
+mapping, report, err := retarget.Auto(source, target)
+err = report.Err() // names contested or missing bones
+r, err := retarget.New(source, target, mapping, retarget.Options{})
+
+rig, baked, err := r.Bake(walkerRig, nil) // offline: a target rig for Rig.Pose
+r.Pose(walkerPose, model, skin)           // or per pose, without allocating
+```
+
+- `Auto` knows Mixamo, Unreal, Rigify, VRM and common glTF names. It skips a bone that two joints claim. Add or replace pairs by hand: a `Mapping` is a slice.
+- Rotations transfer relative to the bind pose in model space. Limbs line up with the source's bind pose, so T-poses and A-poses mix. Hips motion scales with leg length. Bone lengths stay the target's. Source scale and other translation are dropped.
+- Extra spine joints share the bend and extra limb joints share the twist. Other unpaired joints follow their parent.
+- `BakeOptions.Distance` and `Angle` bound what key reduction may change in any joint's model-space position and rotation, at every whole tick and source key. `Baked` reports what it did change.
+- `BakeOptions.Plant` and `PosePlanted` hold planted feet still with a two-bone solve and measure the slide that remains. Clips that walk in place need `Travel`, or `Step.Move` at runtime. Only the ankle is held, on level ground.
+- Paired joints need positive bind scale, even on all axes wherever a paired joint hangs below.
+
+`Channels` turns baked tracks into a model's animation channels.
+
+## Test
+
+```sh
+GOWORK=off CGO_ENABLED=0 go test -short ./...
+```
+
+## Releases and license
+
+Trogon is before 1.0, so a release can change an API or a file format in place. Each module has its own [version](VERSION) and tag. The [SDK](https://github.com/TrogonEngine/trogon) tests updates before it adopts them. See the [release policy](https://github.com/TrogonEngine/trogon/blob/main/docs/versions.md).
+
+No license has been chosen for this module yet.
