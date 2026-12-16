@@ -73,7 +73,7 @@ ground := func(from mgl32.Vec3, reach float32) (point, normal mgl32.Vec3, ok boo
     return hit.Point, hit.Normal, ok
 }
 // Each tick, after physics and before Evaluate:
-feet.At, feet.Airborne = placement, !body.Grounded
+feet.At, feet.Airborne = placement, !body.OnFloor
 feet.Probe(ground)
 ```
 
