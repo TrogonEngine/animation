@@ -2,7 +2,7 @@
 
 Play, blend and retarget skeletal animation, drive morph targets and solve IK. Time is counted in ticks, so a replay gives the same pose.
 
-[Guide](https://trogonengine.github.io/guide/#animation) · [All modules](https://trogonengine.github.io/#modules) · [Changelog](CHANGELOG.md)
+[Documentation](https://trogonengine.github.io/docs/animation/) · [All modules](https://trogonengine.github.io/docs/#modules) · [Changelog](CHANGELOG.md)
 
 ## Install
 
