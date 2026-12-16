@@ -93,16 +93,14 @@ blend spaces, fades, layers and masks as the joint of their mesh does.
 hero.Morphs = rig.NewMorphs()
 hero.Overrides = []anim.MorphOverride{{Morph: rig.Morph(head, "blink"), Weight: 1, Blend: 1}} // the game wins
 
-weights, err := morphs.New(rig, head) // the gfx.morph_weights of that mesh
-link := morphs.NewLink(rig, head, &weights)
+weights, err := gfx.NewMorphWeights(rig.MorphNames(head)...) // for the entity of that mesh
+link := rig.LinkMorphs(head, &weights)
 // Each tick, after Evaluate:
 link.Write(&weights, hero.Morphs)
 ```
 
 - A clip without a track for a target holds it at rest, as it does a joint. Mask
   a layer to the face to leave the rest alone.
-- Package [`morphs`](morphs/morphs.go) is apart from `anim` because simulation code
-  may not read what is drawn.
 - `Write` skips targets that the rig does not know. Set those from elsewhere,
   such as speech, with `weights.Set`.
 

@@ -10,8 +10,8 @@ import (
 	"github.com/go-gl/mathgl/mgl32"
 
 	"github.com/trogonengine/animation"
-	"github.com/trogonengine/animation/morphs"
 	"github.com/trogonengine/core/contracts/assets"
+	"github.com/trogonengine/core/contracts/gfx"
 )
 
 const (
@@ -232,6 +232,26 @@ func TestMorphsFromModel(t *testing.T) {
 	}
 }
 
+func TestMorphLink(t *testing.T) {
+	r := faces(t)
+	names := r.MorphNames(1)
+	if want := []string{"smile", "blink"}; !slices.Equal(names, want) {
+		t.Fatalf("names %q, want %q", names, want)
+	}
+	w := must(gfx.NewMorphWeights(names...))
+	r.LinkMorphs(1, &w).Write(&w, r.NewMorphs())
+	if want := (mgl32.Vec4{.25}); w.W0 != want {
+		t.Errorf("at rest %v, want %v", w.W0, want)
+	}
+	// Another order, and a target the rig does not know.
+	w = must(gfx.NewMorphWeights("jaw", "blink", "smile"))
+	w.Set("jaw", .9)
+	r.LinkMorphs(1, &w).Write(&w, []float32{.1, .2, .3})
+	if want := (mgl32.Vec4{.9, .2, .1}); w.W0 != want {
+		t.Errorf("weights %v, want %v", w.W0, want)
+	}
+}
+
 // talkers are characters whose faces and bodies play out of step.
 func talkers(tb testing.TB, n, count int) []anim.Character {
 	tb.Helper()
@@ -288,8 +308,8 @@ func TestMorphsReplay(t *testing.T) {
 
 func TestMorphsDoNotAllocate(t *testing.T) {
 	items, pool := talkers(t, 8, 52), workers(t, 4)
-	w := must(morphs.New(items[0].Rig, 1))
-	link := morphs.NewLink(items[0].Rig, 1, &w)
+	w := must(gfx.NewMorphWeights(items[0].Rig.MorphNames(1)...))
+	link := items[0].Rig.LinkMorphs(1, &w)
 	var b anim.CharacterBatch
 	b.Evaluate(pool, items)
 	if n := testing.AllocsPerRun(100, func() {
@@ -305,8 +325,8 @@ func TestMorphsDoNotAllocate(t *testing.T) {
 
 func BenchmarkCharacterMorphs52(b *testing.B) {
 	c := talkers(b, 1, 52)[0]
-	w := must(morphs.New(c.Rig, 1))
-	link := morphs.NewLink(c.Rig, 1, &w)
+	w := must(gfx.NewMorphWeights(c.Rig.MorphNames(1)...))
+	link := c.Rig.LinkMorphs(1, &w)
 	b.ReportAllocs()
 	for b.Loop() {
 		c.Evaluate()
@@ -336,12 +356,12 @@ func ExampleCharacter_morphs() {
 		Rig: rig, Layers: []anim.Layer{{Graph: graph, State: &state, Weight: 1}},
 		Pose: rig.NewPose(), Model: make([]mgl32.Mat4, 1), Morphs: rig.NewMorphs(), Visible: true,
 	}
-	component, err := morphs.New(rig, 0) // a gfx.morph_weights for the entity of the mesh
+	component, err := gfx.NewMorphWeights(rig.MorphNames(0)...) // a gfx.morph_weights for the entity of the mesh
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
-	link := morphs.NewLink(rig, 0, &component)
+	link := rig.LinkMorphs(0, &component)
 	for tick := range 5 {
 		graph.Advance(&state, uint32(anim.One), nil)
 		hero.Overrides = hero.Overrides[:0]

@@ -189,3 +189,49 @@ func (c *Character) evaluateMorphs() {
 		}
 	}
 }
+
+// MorphNames returns the names of the morphs on a joint, in the order of
+// Morphs: the targets that a gfx.MorphWeights for the mesh there needs.
+func (r *Rig) MorphNames(joint int) []string {
+	var names []string
+	for _, m := range r.Morphs {
+		if m.Joint == joint {
+			names = append(names, m.Name)
+		}
+	}
+	return names
+}
+
+// MorphTargets is what takes the weights to a mesh: a *gfx.MorphWeights. It
+// is an interface because the simulation may not read what is drawn; weights
+// only go out.
+type MorphTargets interface {
+	Index(name string) int // -1 without a target of that name
+	SetAt(i int, weight float32)
+}
+
+// MorphLink holds the target that each morph of a rig drives, or -1.
+type MorphLink []int
+
+// LinkMorphs matches the morphs of a joint with targets, by name. Link again
+// after the names change.
+func (r *Rig) LinkMorphs(joint int, to MorphTargets) MorphLink {
+	l := make(MorphLink, len(r.Morphs))
+	for k, m := range r.Morphs {
+		if l[k] = -1; m.Joint == joint {
+			l[k] = to.Index(m.Name)
+		}
+	}
+	return l
+}
+
+// Write sets the targets it was linked with to weights, one for each of the
+// rig's Morphs. Targets that the rig does not have keep theirs, so another
+// source may set them.
+func (l MorphLink) Write(to MorphTargets, weights []float32) {
+	for k, i := range l {
+		if i >= 0 {
+			to.SetAt(i, weights[k])
+		}
+	}
+}
