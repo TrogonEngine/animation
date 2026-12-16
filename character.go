@@ -66,13 +66,16 @@ func (l *Layer) Apply(dst Pose) {
 }
 
 // Character is everything one pose needs. Layers start from the bind pose and
-// apply in order, then the solvers do. Skin is optional.
+// apply in order, then the solvers do. Skin is optional, and so is Morphs (see
+// [Rig.NewMorphs]), which the layers write and then Overrides in order.
 type Character struct {
 	Rig         *Rig
 	Layers      []Layer
 	Solvers     []Solver
 	Pose        Pose
 	Model, Skin []mgl32.Mat4
+	Morphs      []float32
+	Overrides   []MorphOverride
 	Visible     bool
 }
 
@@ -98,7 +101,7 @@ func (c *Character) Validate() error {
 			return fmt.Errorf("solver %d: %w", i, err)
 		}
 	}
-	return nil
+	return c.validateMorphs()
 }
 
 func (c *Character) Evaluate() {
@@ -110,6 +113,7 @@ func (c *Character) Evaluate() {
 		s.Apply(c.Rig, c.Pose)
 	}
 	c.Rig.Matrices(c.Pose, c.Model, c.Skin)
+	c.evaluateMorphs()
 }
 
 // CharacterBatch evaluates characters in parallel. Like [Batch] it reuses its
