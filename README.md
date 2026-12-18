@@ -16,6 +16,10 @@ Needs Go 1.27 or later. The package name is `anim`.
 
 A [`GraphSpec`](graph.go) lists typed parameters, blend spaces, states and transitions. `Compile` checks it against a rig and reports every problem by name: unknown references, unreachable states, conditions that exclude each other, transitions that can never win. Characters share the compiled `Graph`.
 
+The compiler rejects a cycle of cuts that can keep winning for one fixed input with no dwell, fade or consumed trigger. It checks any-state priority first and then declaration order, including higher-priority fades that prevent a cut. Opposite speed thresholds can safely drive a two-way switch. The search reports a complexity error after 1,048,576 candidate checks. A positive `Exit` or `Fade` can break a cycle. Each `Advance` still enters at most one state.
+
+Save the whole `GraphState` with the simulation tick. Call `Check` on the same compiled graph before resuming. For a playing state, `Heads[Playing-1].Via` indexes the winning transition in the original spec. The entry head uses 65535. The head stores clip time, elapsed ticks, marker progress and fade progress, so restoring a snapshot needs no extra transition or seek.
+
 ```go
 graph, err := anim.GraphSpec{
     Parameters: []anim.Parameter{{Name: "speed", Kind: anim.FloatParam}},
