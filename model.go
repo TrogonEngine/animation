@@ -53,7 +53,8 @@ func FromModel(m *assets.Model, binding int) (*Rig, error) {
 	return r, r.Validate()
 }
 
-// GatherPalette packs world-space skin matrices in mesh influence order.
+// GatherPalette reorders the skin matrices from [Rig.Pose] into mesh
+// influence order. Use a separate dst with one entry per binding joint.
 func GatherPalette(binding *assets.Binding, skin, dst []mgl32.Mat4) {
 	for j, node := range binding.Joints {
 		dst[j] = skin[node]

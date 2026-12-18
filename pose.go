@@ -81,20 +81,20 @@ func (r *Rig) Validate() error {
 	return nil
 }
 
-func sample[T any](keys []Key[T], t float32, base T, mix func(T, T, float32) T) T {
+func sample[T any](keys []Key[T], t float64, base T, mix func(T, T, float32) T) T {
 	if len(keys) == 0 {
 		return base
 	}
-	if t <= keys[0].Tick {
+	if t <= float64(keys[0].Tick) {
 		return keys[0].Value
 	}
-	if t >= keys[len(keys)-1].Tick {
+	if t >= float64(keys[len(keys)-1].Tick) {
 		return keys[len(keys)-1].Value
 	}
 	lo, hi := 0, len(keys)-1
 	for lo+1 < hi {
 		mid := (lo + hi) / 2
-		if keys[mid].Tick <= t {
+		if float64(keys[mid].Tick) <= t {
 			lo = mid
 		} else {
 			hi = mid
@@ -104,11 +104,13 @@ func sample[T any](keys []Key[T], t float32, base T, mix func(T, T, float32) T) 
 	if a.Step {
 		return a.Value
 	}
-	return mix(a.Value, b.Value, (t-a.Tick)/(b.Tick-a.Tick))
+	start, end := float64(a.Tick), float64(b.Tick)
+	return mix(a.Value, b.Value, float32((t-start)/(end-start)))
 }
 func lerp(a, b mgl32.Vec3, t float32) mgl32.Vec3 { return a.Add(b.Sub(a).Mul(t)) }
 func (t *Track) at(base Local, tick uint64) Local {
-	f := float32(tick) / float32(One)
+	// Keep all 16 fractional bits until we know which keys bracket the time.
+	f := float64(tick) / float64(One)
 	return Local{sample(t.Position, f, base.Position, lerp), sample(t.Scale, f, base.Scale, lerp), sample(t.Rotation, f, base.Rotation, mgl32.QuatSlerp)}
 }
 func (r *Rig) local(c Clock, i int) Local {
@@ -135,7 +137,9 @@ func (r *Rig) Socket(c Clock, joint int) mgl32.Mat4 {
 	return m
 }
 
-// Pose writes model-space matrices and an optional skin palette.
+// Pose writes model-space matrices into model and, if requested, each
+// matrix times the joint's inverse bind into skin. Provide one entry per
+// joint in separate slices, or pass nil for skin.
 func (r *Rig) Pose(c Clock, model, skin []mgl32.Mat4) {
 	for i, j := range r.Joints {
 		m := r.local(c, i).Matrix()
