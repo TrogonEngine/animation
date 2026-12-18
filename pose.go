@@ -43,6 +43,10 @@ type Rig struct {
 	Joints []Joint
 	Clips  []Clip
 	Tracks [][]Track // clip, then joint
+	// Morphs and their tracks are optional. A clip without tracks has an
+	// empty list, and one past the end of MorphTracks has none.
+	Morphs      []Morph
+	MorphTracks [][][]Key[float32] // clip, then morph
 }
 
 func validKeys[T any](keys []Key[T], end float32) bool {
@@ -78,7 +82,7 @@ func (r *Rig) Validate() error {
 			}
 		}
 	}
-	return nil
+	return r.validateMorphs()
 }
 
 func sample[T any](keys []Key[T], t float64, base T, mix func(T, T, float32) T) T {
@@ -157,6 +161,7 @@ type Instance struct {
 	Rig         *Rig
 	Clock       Clock
 	Model, Skin []mgl32.Mat4
+	Morphs      []float32 // optional, see [Rig.NewMorphs]
 	Visible     bool
 }
 
@@ -174,6 +179,7 @@ func (b *Batch) Sample(pool *core.Pool, items []Instance) int {
 				v := &b.items[i]
 				if v.Visible {
 					v.Rig.Pose(v.Clock, v.Model, v.Skin)
+					v.Rig.SampleMorphs(v.Morphs, v.Clock)
 				}
 			}
 		}
