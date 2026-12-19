@@ -305,7 +305,13 @@ func (g *Graph) step(h *Playhead, floats *[maxFloats]float32, delta uint64, emit
 	t0, len0 := uint64(h.Time), uint64(h.Length)
 	t, laps := t0, uint64(0)
 	if delta == 0 {
-		length = len0
+		if g.nodes[h.State].space != nil {
+			length = len0
+		} else if length != len0 {
+			// A newly synced fixed clip must use its own duration even
+			// when paused. Round down so it cannot wrap without a tick.
+			t = t0 * length / len0
+		}
 	} else {
 		// Keep the phase. Rounding up means it never runs backwards.
 		t = (t0*length+len0-1)/len0 + delta
